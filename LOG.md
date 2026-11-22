@@ -83,3 +83,10 @@ expressions, so a function radon still rates as complex can pass the no_fix chec
 Details in `results/validation.md`.
 
 The only step left is the public write-up post.
+
+## 2026-11-22
+
+### Thinking and effort
+The 2026-06-26 entry says "no thinking/effort". More precisely: neither
+parameter was set. Thinking was off on both models. Haiku 4.5 does not
+support effort. Sonnet 4.6 ran at its default effort, high.
