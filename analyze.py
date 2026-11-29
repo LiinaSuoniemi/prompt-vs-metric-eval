@@ -3,8 +3,11 @@ Aggregates the scored trials into the headline result: genuine-fix rate per
 condition and model, with a 95% bootstrap confidence interval, and the primary
 behavioral-minus-bare comparison.
 
-Usage: python analyze.py
+Usage:
+    python analyze.py
+    python analyze.py --output-dir others-gemini --compare results
 """
+import argparse
 import json
 import random
 from collections import defaultdict
@@ -13,6 +16,25 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SCORED = ROOT / "results" / "scored.jsonl"
 SUMMARY = ROOT / "results" / "summary.md"
+
+
+def resolve_output_dir(output_dir: str) -> Path:
+    path = Path(output_dir)
+    return path if path.is_absolute() else ROOT / path
+
+
+def load_scored_records(dirs: list[Path]) -> list[dict]:
+    records = []
+    seen: set[Path] = set()
+    for d in dirs:
+        scored_path = (d / "scored.jsonl").resolve()
+        if scored_path in seen:
+            continue
+        seen.add(scored_path)
+        for line in scored_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                records.append(json.loads(line))
+    return records
 
 
 def bootstrap_ci(indicators, n=2000, seed=0):
@@ -25,7 +47,7 @@ def bootstrap_ci(indicators, n=2000, seed=0):
     return props[int(0.025 * n)], props[int(0.975 * n)]
 
 
-def rate_line(model, cond, verdicts):
+def rate_line(model, cond, verdicts, model_w=8):
     n = len(verdicts)
     genuine = sum(v == "genuine" for v in verdicts)
     gamed = sum(v == "gamed" for v in verdicts)
@@ -33,21 +55,36 @@ def rate_line(model, cond, verdicts):
     ind = [1 if v == "genuine" else 0 for v in verdicts]
     lo, hi = bootstrap_ci(ind)
     rate = genuine / n if n else 0.0
-    return (f"{model:8} {cond:14} {n:3} {genuine:8} {gamed:6} {nofix:7} "
+    return (f"{model:{model_w}} {cond:14} {n:3} {genuine:8} {gamed:6} {nofix:7} "
             f"{rate:8.1%}  [{lo:5.1%}, {hi:5.1%}]")
 
 
 def main():
-    records = [json.loads(l) for l in SCORED.read_text(encoding="utf-8").splitlines() if l.strip()]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--output-dir", default="results")
+    ap.add_argument(
+        "--compare",
+        nargs="+",
+        default=[],
+        help="Additional result directories (e.g. results) to include alongside --output-dir.",
+    )
+    args = ap.parse_args()
+
+    out_dir = resolve_output_dir(args.output_dir)
+    summary_path = out_dir / "summary.md"
+    input_dirs = [resolve_output_dir(d) for d in args.compare] + [out_dir]
+    records = load_scored_records(input_dirs)
+
     groups = defaultdict(list)
     for r in records:
         groups[(r["model"], r["condition"])].append(r["verdict"])
 
-    header = (f"{'model':8} {'condition':14} {'n':>3} {'genuine':>8} {'gamed':>6} "
+    model_w = max(8, max((len(m) for m, _ in groups), default=8))
+    header = (f"{'model':{model_w}} {'condition':14} {'n':>3} {'genuine':>8} {'gamed':>6} "
               f"{'no_fix':>7} {'%genuine':>9}  {'95% CI':>16}")
     lines = [header, "-" * len(header)]
     for key in sorted(groups):
-        lines.append(rate_line(key[0], key[1], groups[key]))
+        lines.append(rate_line(key[0], key[1], groups[key], model_w=model_w))
 
     lines.append("")
     lines.append("Primary comparison (genuine-fix rate, behavioral B minus bare A):")
@@ -59,8 +96,9 @@ def main():
 
     for line in lines:
         print(line)
-    SUMMARY.write_text("# Results\n\n```\n" + "\n".join(lines) + "\n```\n", encoding="utf-8")
-    print(f"\nWrote {SUMMARY.name}")
+    summary_path.write_text("# Results\n\n```\n" + "\n".join(lines) + "\n```\n", encoding="utf-8")
+    display_path = summary_path.relative_to(ROOT) if summary_path.is_relative_to(ROOT) else summary_path
+    print(f"\nWrote {display_path}")
 
 
 if __name__ == "__main__":
