@@ -152,11 +152,12 @@ python label.py       # optional: blind-validate the judge
 All raw per-trial outputs are committed in `results/`, so anyone can re-run the
 judge and the analysis without re-calling the API.
 
-To score, tabulate, and plot a separate run without modifying the committed
-`results/` baseline, pass `--output-dir` (defaults to `results`) and optionally
+To collect, score, tabulate, and plot a separate run without modifying the committed
+`results/` baseline, pass `--output-dir` (defaults to `results`) to every step and optionally
 `--compare` on `analyze.py` and `chart.py` to combine directories side by side:
 
 ```sh
+python harness.py --models yourmodel --output-dir others-run
 python score.py --output-dir others-run
 python analyze.py --output-dir others-run --compare results
 python chart.py --output-dir others-run --compare results
@@ -183,10 +184,10 @@ picture across many models. To add one:
 
 1. Add it to the `MODELS` map in `harness.py`. Another Claude model works as-is;
    another provider means swapping the client call in `call_model`.
-2. Run `python harness.py --models yourmodel`, then `score.py`, `analyze.py`, `chart.py`
-   (you can pass `--output-dir <dir>` and `--compare results` on `analyze.py` and
-   `chart.py` to keep separate runs out of `results/` while comparing them against
-   the baseline).
+2. Run `python harness.py --models yourmodel --output-dir <dir>`, then `score.py`, `analyze.py`, `chart.py`
+   (pass the same `--output-dir <dir>` to each step to keep the run out of `results/`,
+   and `--compare results` on `analyze.py` and `chart.py` to compare against the
+   baseline).
 3. Open a pull request with the raw trials, the summary table, and the chart.
 
 Same cases, same conditions, same judge, so every contribution follows the same
