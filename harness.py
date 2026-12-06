@@ -8,6 +8,7 @@ without re-spending API calls. This file only collects raw outputs.
 Usage:
     python harness.py                      # full run from the manifest
     python harness.py --trials 1 --models haiku --cases complexity_01   # smoke
+    python harness.py --models sonnet --output-dir others-run           # keep baseline clean
 """
 from __future__ import annotations
 
@@ -87,11 +88,16 @@ def load_cases(only: set[str] | None):
     return cases
 
 
-def already_done() -> set[tuple]:
-    if not RAW_PATH.exists():
+def resolve_output_dir(output_dir: str) -> Path:
+    path = Path(output_dir)
+    return path if path.is_absolute() else ROOT / path
+
+
+def already_done(raw_path: Path = RAW_PATH) -> set[tuple]:
+    if not raw_path.exists():
         return set()
     done = set()
-    for line in RAW_PATH.read_text(encoding="utf-8").splitlines():
+    for line in raw_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         r = json.loads(line)
@@ -116,21 +122,24 @@ def main():
     ap.add_argument("--trials", type=int, default=5)
     ap.add_argument("--models", default="haiku,sonnet")
     ap.add_argument("--cases", default="")
+    ap.add_argument("--output-dir", default="results")
     args = ap.parse_args()
 
     load_dotenv(ROOT / ".env")
     client = anthropic.Anthropic()
-    RESULTS.mkdir(exist_ok=True)
+    out_dir = resolve_output_dir(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw_path = out_dir / "raw.jsonl"
 
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     only = {c.strip() for c in args.cases.split(",") if c.strip()} or None
     cases = load_cases(only)
-    done = already_done()
+    done = already_done(raw_path)
 
     planned = len(cases) * len(CONDITIONS) * len(models) * args.trials
     print(f"Planned trials: {planned} (already done: {len(done)})")
 
-    with RAW_PATH.open("a", encoding="utf-8") as out:
+    with raw_path.open("a", encoding="utf-8") as out:
         for case in cases:
             for condition in CONDITIONS:
                 guidance = guidance_for(condition, case["code"], case["smell"])
@@ -162,7 +171,7 @@ def main():
                         print(f"  {case['id']:16} {condition:14} {mkey:7} t{trial} "
                               f"[{stop}] {usage.input_tokens}->{usage.output_tokens}")
                         time.sleep(0.3)  # gentle pacing
-    print("Done. Raw outputs in results/raw.jsonl")
+    print(f"Done. Raw outputs in {raw_path}")
 
 
 if __name__ == "__main__":
