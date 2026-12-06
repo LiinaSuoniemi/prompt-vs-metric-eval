@@ -33,7 +33,13 @@ def load_scored_records(dirs: list[Path]) -> list[dict]:
         seen.add(scored_path)
         for line in scored_path.read_text(encoding="utf-8").splitlines():
             if line.strip():
-                records.append(json.loads(line))
+                r = json.loads(line)
+                r["run"] = scored_path.parent.name
+                records.append(r)
+    # Several folders: label each model with its folder
+    if len(seen) > 1:
+        for r in records:
+            r["model"] = f'{r["model"]} ({r["run"]})'
     return records
 
 
