@@ -117,13 +117,17 @@ def call_model(client, model_id: str, user_prompt: str):
     return text, resp.stop_reason, resp.usage
 
 
-def main():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--trials", type=int, default=5)
     ap.add_argument("--models", default="haiku,sonnet")
     ap.add_argument("--cases", default="")
     ap.add_argument("--output-dir", default="results")
-    args = ap.parse_args()
+    return ap.parse_args(argv)
+
+
+def main():
+    args = parse_args()
 
     load_dotenv(ROOT / ".env")
     client = anthropic.Anthropic()
