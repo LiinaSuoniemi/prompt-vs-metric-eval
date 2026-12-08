@@ -39,8 +39,15 @@ def check_june_prompts():
     return failures
 
 
+def check_default_conditions():
+    args = harness.parse_args([])
+    ok = getattr(args, "conditions", None) == ["A_bare", "B_behavioral", "C_control"]
+    print(f"[{'PASS' if ok else 'FAIL'}] default conditions are A, B and C")
+    return not ok
+
+
 def main():
-    failures = check_june_prompts()
+    failures = check_june_prompts() + check_default_conditions()
     print()
     if failures:
         print(f"{failures} condition test(s) FAILED")

@@ -123,6 +123,8 @@ def parse_args(argv=None):
     ap.add_argument("--models", default="haiku,sonnet")
     ap.add_argument("--cases", default="")
     ap.add_argument("--output-dir", default="results")
+    ap.add_argument("--conditions", default=",".join(CONDITIONS),
+                    type=lambda s: [c.strip() for c in s.split(",") if c.strip()])
     return ap.parse_args(argv)
 
 
@@ -140,12 +142,12 @@ def main():
     cases = load_cases(only)
     done = already_done(raw_path)
 
-    planned = len(cases) * len(CONDITIONS) * len(models) * args.trials
+    planned = len(cases) * len(args.conditions) * len(models) * args.trials
     print(f"Planned trials: {planned} (already done: {len(done)})")
 
     with raw_path.open("a", encoding="utf-8") as out:
         for case in cases:
-            for condition in CONDITIONS:
+            for condition in args.conditions:
                 guidance = guidance_for(condition, case["code"], case["smell"])
                 user_prompt = f"{guidance}\n\n```python\n{case['code']}\n```"
                 for mkey in models:
