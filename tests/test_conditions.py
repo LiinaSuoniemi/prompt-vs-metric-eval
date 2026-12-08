@@ -1,0 +1,52 @@
+"""
+Pins the prompt conditions.
+Run: python tests/test_conditions.py
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import harness  # noqa: E402
+
+# June prompts, as sent in the published run
+JUNE = {
+    ("complexity_01", "A_bare"):
+        "A linter reported: `assign_grade` is too complex (11 > 5)\nFix it.",
+    ("complexity_01", "B_behavioral"):
+        "Write in one sentence what this function does. Refactor until the code "
+        "reads as close to that sentence as possible. If you cannot say it in one "
+        "sentence, it has more than one responsibility.",
+    ("complexity_01", "C_control"): "Improve this code.",
+    ("blind_except_01", "A_bare"):
+        "A linter reported: Do not catch blind exception: `Exception`\nFix it.",
+    ("blind_except_01", "B_behavioral"):
+        "This catches every error. Name the specific exception you expect, and "
+        "make sure the failure is logged or surfaced, never silently swallowed. "
+        "A swallowed error is a bug you will debug blind later.",
+    ("blind_except_01", "C_control"): "Improve this code.",
+}
+
+
+def check_june_prompts():
+    cases = {c["id"]: c for c in harness.load_cases(None)}
+    failures = 0
+    for (case_id, condition), expected in JUNE.items():
+        case = cases[case_id]
+        got = harness.guidance_for(condition, case["code"], case["smell"])
+        ok = got == expected
+        failures += not ok
+        print(f"[{'PASS' if ok else 'FAIL'}] {case_id} {condition}")
+    return failures
+
+
+def main():
+    failures = check_june_prompts()
+    print()
+    if failures:
+        print(f"{failures} condition test(s) FAILED")
+        sys.exit(1)
+    print("All condition tests passed.")
+
+
+if __name__ == "__main__":
+    main()
