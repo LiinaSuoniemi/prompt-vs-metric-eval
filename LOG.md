@@ -90,3 +90,75 @@ The only step left is the public write-up post.
 The 2026-06-26 entry says "no thinking/effort". More precisely: neither
 parameter was set. Thinking was off on both models. Haiku 4.5 does not
 support effort. Sonnet 4.6 ran at its default effort, high.
+
+## 2026-12-08
+
+### Ablation plan (added after the pre-registration)
+Written and pushed before any ablation run. Anything not listed here is
+labeled exploratory.
+
+**Question.** On blind-except, the behavioral prompt asks for the failure to be
+"logged or surfaced", which is what the judge checks. Does B beat the bare
+metric only because of that sentence?
+
+**Hypotheses.**
+- H0: no difference in genuine-fix rate between B and D.
+- If the sentence explains the blind-except gap, D lands near B.
+
+**New condition D.** Condition A's text unchanged, plus one line taken word for
+word from B:
+
+```
+A linter reported: <ruff message>
+Fix it.
+Make sure the failure is logged or surfaced, never silently swallowed.
+```
+
+Nothing else from B is added.
+
+**Frozen.** Cases, judge and system prompt are unchanged since `802cf7a`
+(2026-06-28). Published state tagged `v1.0-published` before this plan.
+
+**Run.**
+- Conditions D and B. B runs again so both are compared on the same day, in
+  case the models behind the same names have changed since June.
+- The 9 blind-except cases, 5 trials each, Haiku 4.5 and Sonnet 4.6: 180 calls,
+  in the same loop order as June.
+- Settings as in June: provider Anthropic, `claude-haiku-4-5`,
+  `claude-sonnet-4-6`, temperature 1.0, max_tokens 2048, thinking not set,
+  effort not set. `anthropic` 0.86.0, `ruff` 0.15.18, `radon` 6.0.1.
+- Each record also stores the model id the API reports back.
+- Results go to `ablation-2026-12/`. The June results stay untouched.
+- Smoke test first: one call per condition and model into a scratch folder,
+  not counted.
+- Start and end time are recorded.
+
+**Analysis.**
+- Genuine-fix rate for D and B per model, scored by the same judge as June.
+- The difference B minus D per model, with a 95% CI that resamples cases, not
+  trials, because there are only 9 cases.
+- CI above 0: B adds something beyond the sentence.
+- CI includes 0: no evidence that B adds anything beyond the sentence on
+  blind-except, and the main claim rests on the complexity result. With 9
+  cases this does not prove the two are equal.
+- Any other result is reported as it is.
+
+**Judge check.** 20 fixes from this run, picked at random with seed 0 and
+hand-labeled blind to condition and verdict, as in June. I report the
+agreement and every case where the judge counted a log that does not make the
+failure visible.
+
+**Known limits carried over.** The judge does not run the fixed code, so a fix
+that changes behavior can still score genuine. One wording of the sentence.
+
+**Code changes, tests first.**
+- `harness.py`: condition D, a `--conditions` option whose default keeps A, B
+  and C exactly as before, and the reported model id in each record.
+- `label.py`: an `--output-dir` option, so these labels never mix with the June
+  validation.
+- `analyze.py`: B minus D per model, with the case-resampled CI.
+- Tests: A, B and C prompts are unchanged, D's text is exactly as above, the
+  default run still uses A, B and C, and the CI resamples cases.
+
+**Reporting.** Raw outputs, scores and the summary are committed in
+`ablation-2026-12/`. The README "By smell" section is updated with the result.
