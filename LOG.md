@@ -167,3 +167,6 @@ that changes behavior can still score genuine. One wording of the sentence.
 - Condition label: `D_bare_plus_line`.
 - D exists for blind-except only. Asking for D on a complexity case stops with an error.
 - B and D differ by more than one sentence. If B beats D, this run cannot say which part does it.
+
+### Added 2026-12-09, before any run: label count
+- Correction: June labeled 30 fixes, not 20. This run labels 30, as in June. The "20" in the plan above is replaced.
