@@ -121,7 +121,7 @@ def call_model(client, model_id: str, user_prompt: str):
         messages=[{"role": "user", "content": user_prompt}],
     )
     text = next((b.text for b in resp.content if b.type == "text"), "")
-    return text, resp.stop_reason, resp.usage
+    return text, resp.stop_reason, resp.usage, resp.model
 
 
 def parse_args(argv=None):
@@ -163,13 +163,14 @@ def main():
                         key = (case["id"], condition, mkey, trial)
                         if key in done:
                             continue
-                        text, stop, usage = call_model(client, model_id, user_prompt)
+                        text, stop, usage, reported_model = call_model(client, model_id, user_prompt)
                         record = {
                             "case_id": case["id"],
                             "smell": case["smell"],
                             "condition": condition,
                             "model": mkey,
                             "model_id": model_id,
+                            "reported_model_id": reported_model,
                             "trial": trial,
                             "guidance": guidance,
                             "before": case["code"],

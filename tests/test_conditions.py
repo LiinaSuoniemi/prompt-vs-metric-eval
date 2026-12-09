@@ -4,6 +4,7 @@ Run: python tests/test_conditions.py
 """
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import harness  # noqa: E402
@@ -73,8 +74,32 @@ def check_condition_d_refuses_complexity():
     return not ok
 
 
+class FakeMessages:
+    def create(self, **kwargs):
+        return SimpleNamespace(
+            content=[SimpleNamespace(type="text", text="x")],
+            stop_reason="end_turn",
+            usage=SimpleNamespace(input_tokens=1, output_tokens=1),
+            model="model-id-from-api",
+        )
+
+
+def check_reported_model_id():
+    client = SimpleNamespace(messages=FakeMessages())
+    result = harness.call_model(client, "claude-haiku-4-5", "hi")
+    ok = len(result) == 4 and result[3] == "model-id-from-api"
+    print(f"[{'PASS' if ok else 'FAIL'}] call_model returns the API-reported model id")
+    return not ok
+
+
 def main():
-    failures = check_june_prompts() + check_default_conditions() + check_condition_d_text() + check_condition_d_refuses_complexity()
+    failures = (
+        check_june_prompts()
+        + check_default_conditions()
+        + check_condition_d_text()
+        + check_condition_d_refuses_complexity()
+        + check_reported_model_id()
+    )
     print()
     if failures:
         print(f"{failures} condition test(s) FAILED")
