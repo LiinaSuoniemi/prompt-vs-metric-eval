@@ -65,6 +65,11 @@ def guidance_for(condition: str, code: str, smell: str) -> str:
         return BEHAVIORAL[smell]
     if condition == "C_control":
         return "Improve this code."
+    if condition == "D_bare_plus_line":
+        return (
+            guidance_for("A_bare", code, smell)
+            + "\nMake sure the failure is logged or surfaced, never silently swallowed."
+        )
     raise ValueError(condition)
 
 

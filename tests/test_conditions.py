@@ -46,8 +46,23 @@ def check_default_conditions():
     return not ok
 
 
+D_TEXT = (
+    "A linter reported: Do not catch blind exception: `Exception`\n"
+    "Fix it.\n"
+    "Make sure the failure is logged or surfaced, never silently swallowed."
+)
+
+
+def check_condition_d_text():
+    case = {c["id"]: c for c in harness.load_cases(None)}["blind_except_01"]
+    got = harness.guidance_for("D_bare_plus_line", case["code"], case["smell"])
+    ok = got == D_TEXT
+    print(f"[{'PASS' if ok else 'FAIL'}] blind_except_01 D_bare_plus_line text")
+    return not ok
+
+
 def main():
-    failures = check_june_prompts() + check_default_conditions()
+    failures = check_june_prompts() + check_default_conditions() + check_condition_d_text()
     print()
     if failures:
         print(f"{failures} condition test(s) FAILED")
