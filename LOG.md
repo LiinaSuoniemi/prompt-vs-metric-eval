@@ -162,3 +162,8 @@ that changes behavior can still score genuine. One wording of the sentence.
 
 **Reporting.** Raw outputs, scores and the summary are committed in
 `ablation-2026-12/`. The README "By smell" section is updated with the result.
+
+### Added 2026-12-09, before any run
+- Condition label: `D_bare_plus_line`.
+- D exists for blind-except only. Asking for D on a complexity case stops with an error.
+- B and D differ by more than one sentence. If B beats D, this run cannot say which part does it.
