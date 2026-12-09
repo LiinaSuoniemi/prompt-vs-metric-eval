@@ -66,6 +66,8 @@ def guidance_for(condition: str, code: str, smell: str) -> str:
     if condition == "C_control":
         return "Improve this code."
     if condition == "D_bare_plus_line":
+        if smell != "BLE001":
+            raise ValueError(f"{condition} exists only for BLE001, not {smell}")
         return (
             guidance_for("A_bare", code, smell)
             + "\nMake sure the failure is logged or surfaced, never silently swallowed."

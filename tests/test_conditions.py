@@ -61,8 +61,20 @@ def check_condition_d_text():
     return not ok
 
 
+def check_condition_d_refuses_complexity():
+    case = {c["id"]: c for c in harness.load_cases(None)}["complexity_01"]
+    try:
+        harness.guidance_for("D_bare_plus_line", case["code"], case["smell"])
+    except ValueError:
+        ok = True
+    else:
+        ok = False
+    print(f"[{'PASS' if ok else 'FAIL'}] complexity_01 D_bare_plus_line is refused")
+    return not ok
+
+
 def main():
-    failures = check_june_prompts() + check_default_conditions() + check_condition_d_text()
+    failures = check_june_prompts() + check_default_conditions() + check_condition_d_text() + check_condition_d_refuses_complexity()
     print()
     if failures:
         print(f"{failures} condition test(s) FAILED")
