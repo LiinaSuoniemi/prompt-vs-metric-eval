@@ -23,10 +23,10 @@ def check_ci_resamples_cases():
         records_for("B_behavioral", {"c1", "c2"})
         + records_for("D_bare_plus_line", set())
     )
-    diff, lo, hi = analyze.difference_ci(
+    diff, lo, hi, cases = analyze.difference_ci(
         records, "haiku", "B_behavioral", "D_bare_plus_line"
     )
-    ok = abs(diff - 0.5) < 1e-9 and lo <= 0.0
+    ok = abs(diff - 0.5) < 1e-9 and lo <= 0.0 and cases == 4
     print(f"[{'PASS' if ok else 'FAIL'}] B minus D interval resamples cases, not trials")
     return not ok
 

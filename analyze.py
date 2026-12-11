@@ -61,7 +61,7 @@ def difference_ci(records, model, cond_x, cond_y, n=2000, seed=0):
     rng = random.Random(seed)
     k = len(diffs)
     means = sorted(sum(diffs[rng.randrange(k)] for _ in range(k)) / k for _ in range(n))
-    return sum(diffs) / k, means[int(0.025 * n)], means[int(0.975 * n)]
+    return sum(diffs) / k, means[int(0.025 * n)], means[int(0.975 * n)], k
 
 
 def bootstrap_ci(indicators, n=2000, seed=0):
@@ -125,8 +125,8 @@ def main():
         lines.append("")
         lines.append("Ablation (genuine-fix rate, B minus D, 95% CI resampling cases):")
         for model in sorted({m for m, _ in groups}):
-            diff, lo, hi = difference_ci(records, model, "B_behavioral", "D_bare_plus_line")
-            lines.append(f"  {model}: {diff:+.1%}  [{lo:+.1%}, {hi:+.1%}]")
+            diff, lo, hi, k = difference_ci(records, model, "B_behavioral", "D_bare_plus_line")
+            lines.append(f"  {model}: {diff:+.1%}  [{lo:+.1%}, {hi:+.1%}]  ({k} cases)")
 
     for line in lines:
         print(line)
