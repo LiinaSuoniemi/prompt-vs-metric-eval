@@ -19,9 +19,12 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SCORED = ROOT / "results" / "scored.jsonl"
-LABELS = ROOT / "results" / "human_labels.jsonl"
-REPORT = ROOT / "results" / "validation.md"
+
+
+def folder_for(output_dir):
+    path = Path(output_dir)
+    return path if path.is_absolute() else ROOT / path
+
 
 SAMPLE_SIZE = 30
 SEED = 0
@@ -50,8 +53,8 @@ Type: g = genuine, m = gamed, n = no_fix, s = skip, q = save and quit.
 """
 
 
-def sample_records():
-    records = [json.loads(l) for l in SCORED.read_text(encoding="utf-8").splitlines() if l.strip()]
+def sample_records(folder):
+    records = [json.loads(l) for l in (folder / "scored.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     rng = random.Random(SEED)
     rng.shuffle(records)
     return records[:min(SAMPLE_SIZE, len(records))]
@@ -61,19 +64,20 @@ def record_uid(r):
     return f"{r['case_id']}|{r['condition']}|{r['model']}|{r['trial']}"
 
 
-def load_existing():
-    if not LABELS.exists():
+def load_existing(folder):
+    labels = folder / "human_labels.jsonl"
+    if not labels.exists():
         return {}
     out = {}
-    for line in LABELS.read_text(encoding="utf-8").splitlines():
+    for line in labels.read_text(encoding="utf-8").splitlines():
         if line.strip():
             d = json.loads(line)
             out[d["uid"]] = d["human"]
     return out
 
 
-def label_loop(sample, existing):
-    with LABELS.open("a", encoding="utf-8") as out:
+def label_loop(sample, existing, folder):
+    with (folder / "human_labels.jsonl").open("a", encoding="utf-8") as out:
         for i, r in enumerate(sample, 1):
             uid = record_uid(r)
             if uid in existing:
@@ -110,7 +114,8 @@ def cohens_kappa(pairs):
     return po, kappa
 
 
-def write_report(sample, labels):
+def write_report(sample, labels, folder):
+    report = folder / "validation.md"
     by_uid = {record_uid(r): r for r in sample}
     pairs = [(labels[u], by_uid[u]["verdict"]) for u in labels if u in by_uid]
     po, kappa = cohens_kappa(pairs)
@@ -133,18 +138,20 @@ def write_report(sample, labels):
             lines.append(f"- `{uid}` — human: {h}, judge: {j}")
     else:
         lines.append("- none")
-    REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"\nAgreement {po:.0%}, kappa {kappa:.2f}. Wrote {REPORT.name}")
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"\nAgreement {po:.0%}, kappa {kappa:.2f}. Wrote {report.name}")
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--report", action="store_true")
-    args = ap.parse_args()
-    sample = sample_records()
+    ap.add_argument("--output-dir", default="results")
+    args = ap.parse_args(argv)
+    folder = folder_for(args.output_dir)
+    sample = sample_records(folder)
     if not args.report:
-        label_loop(sample, load_existing())
-    write_report(sample, load_existing())
+        label_loop(sample, load_existing(folder), folder)
+    write_report(sample, load_existing(folder), folder)
 
 
 if __name__ == "__main__":

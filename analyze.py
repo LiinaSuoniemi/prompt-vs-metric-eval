@@ -43,6 +43,27 @@ def load_scored_records(dirs: list[Path]) -> list[dict]:
     return records
 
 
+def difference_ci(records, model, cond_x, cond_y, n=2000, seed=0):
+    """Rate of cond_x minus cond_y, 95% bootstrap CI that resamples cases."""
+    per_case = defaultdict(lambda: defaultdict(list))
+    for r in records:
+        if r["model"] == model and r["condition"] in (cond_x, cond_y):
+            per_case[r["case_id"]][r["condition"]].append(
+                1 if r["verdict"] == "genuine" else 0
+            )
+    for case, c in per_case.items():
+        if not (c[cond_x] and c[cond_y]):
+            raise ValueError(f"case {case} lacks {cond_x} or {cond_y}")
+    diffs = [
+        sum(c[cond_x]) / len(c[cond_x]) - sum(c[cond_y]) / len(c[cond_y])
+        for c in per_case.values()
+    ]
+    rng = random.Random(seed)
+    k = len(diffs)
+    means = sorted(sum(diffs[rng.randrange(k)] for _ in range(k)) / k for _ in range(n))
+    return sum(diffs) / k, means[int(0.025 * n)], means[int(0.975 * n)], k
+
+
 def bootstrap_ci(indicators, n=2000, seed=0):
     """Percentile bootstrap 95% CI for the mean of a 0/1 list."""
     if not indicators:
@@ -99,6 +120,13 @@ def main():
         b = [1 if v == "genuine" else 0 for v in groups.get((model, "B_behavioral"), [])]
         if a and b:
             lines.append(f"  {model}: {sum(b) / len(b) - sum(a) / len(a):+.1%}")
+
+    if any(cond == "D_bare_plus_line" for _, cond in groups):
+        lines.append("")
+        lines.append("Ablation (genuine-fix rate, B minus D, 95% CI resampling cases):")
+        for model in sorted({m for m, _ in groups}):
+            diff, lo, hi, k = difference_ci(records, model, "B_behavioral", "D_bare_plus_line")
+            lines.append(f"  {model}: {diff:+.1%}  [{lo:+.1%}, {hi:+.1%}]  ({k} cases)")
 
     for line in lines:
         print(line)
