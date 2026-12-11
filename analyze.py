@@ -51,10 +51,12 @@ def difference_ci(records, model, cond_x, cond_y, n=2000, seed=0):
             per_case[r["case_id"]][r["condition"]].append(
                 1 if r["verdict"] == "genuine" else 0
             )
+    for case, c in per_case.items():
+        if not (c[cond_x] and c[cond_y]):
+            raise ValueError(f"case {case} lacks {cond_x} or {cond_y}")
     diffs = [
         sum(c[cond_x]) / len(c[cond_x]) - sum(c[cond_y]) / len(c[cond_y])
         for c in per_case.values()
-        if c[cond_x] and c[cond_y]
     ]
     rng = random.Random(seed)
     k = len(diffs)

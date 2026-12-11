@@ -31,8 +31,23 @@ def check_ci_resamples_cases():
     return not ok
 
 
+def check_missing_case_stops():
+    records = (
+        records_for("B_behavioral", {"c1", "c2"})
+        + [r for r in records_for("D_bare_plus_line", set()) if r["case_id"] != "c4"]
+    )
+    try:
+        analyze.difference_ci(records, "haiku", "B_behavioral", "D_bare_plus_line")
+        ok = False
+    except ValueError:
+        ok = True
+    print(f"[{'PASS' if ok else 'FAIL'}] a case missing B or D stops with an error")
+    return not ok
+
+
 def main():
     failures = check_ci_resamples_cases()
+    failures = check_missing_case_stops() or failures
     print()
     if failures:
         print("analyze test FAILED")
