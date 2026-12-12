@@ -45,6 +45,8 @@ ran, so the scoring could not be tuned to the result.
 The behavioral prompt produced genuine fixes far more often than the bare linter
 metric, on both models.
 
+**Update, 12 December 2026:** on blind-except, the bare metric plus one sentence did at least as well as the behavioral prompt, as scored by the judge. See [Testing the confound](#testing-the-confound-12-december-2026).
+
 | model | guidance | genuine | gamed | no_fix | % genuine | 95% CI |
 |---|---|---|---|---|---|---|
 | Haiku 4.5 | bare metric | 26 | 59 | 5 | 28.9% | [20%, 39%] |
@@ -89,11 +91,29 @@ the scoring rule, not better guidance in general.
 The complexity prompt does not name the judge's rule. It asks for one sentence
 that says what the function does. There Sonnet went from 11% to 78%. On Haiku
 the gap is small, 58% to 69%, and the intervals overlap, so Haiku shows no clear
-effect on complexity. A run that removes the confound (bare metric plus one line
-saying not to swallow the error) has not been done yet.
+effect on complexity.
 
 These are the deterministic judge's numbers. How far to trust the judge is
-checked separately by blind human labeling. See the next section.
+checked separately by blind human labeling. See
+[How to game past my judge](#how-to-game-past-my-judge-the-honest-part).
+
+#### Testing the confound, 12 December 2026
+
+I tested the bare metric plus one line saying not to swallow the error. The rule
+for reading the result was written down before the run.
+
+As scored by the judge, Haiku got 95.6% with the behavioral prompt and 100% with
+the added line. Sonnet got 88.9% and 100%. Both difference ranges include 0, so
+there is no evidence that the behavioral prompt adds anything beyond that line on
+blind-except. It does not show that the two are equal.
+
+I also labeled 30 fixes from this run by hand. I counted a debug-only log as
+swallowed, and the judge counts it as logged. Under my rule Sonnet points the
+other way, but its range still includes 0. I made that rule while labeling, so it
+is exploratory.
+
+Read it yourself: [the full result in LOG.md](LOG.md#added-2026-12-12-result) and
+[every answer and label](ablation-2026-12/).
 
 ## How to game past my judge (the honest part)
 
@@ -105,6 +125,9 @@ The judge is a proxy, not ground truth. What it can miss:
   branching unchanged.
 - The blind-except check could be fooled by a handler that logs but hides the
   error in a subtle way.
+- The judge counts a debug log as logging, but a debug message is not shown unless
+  debug logging is switched on. I found this in my
+  [December labels](ablation-2026-12/validation.md).
 - The "still too complex?" check uses ruff, and ruff's mccabe does not count
   ternary expressions. A model can turn `if`s into ternaries to lower ruff's
   count without lowering the real number of decisions, so a function radon still
@@ -133,6 +156,7 @@ are in `results/validation.md`.
 - `harness.py` → `score.py` → `analyze.py` → `chart.py`, the pipeline: collect the model's fixes, run the judge, aggregate, plot.
 - `label.py`: the blind human check on the judge.
 - `results/`: every raw trial (`raw.jsonl`), the scored data, the summary table, the chart, and the human-validation report.
+- `ablation-2026-12/`: the 12 December run: raw answers, scores, my hand labels and the agreement report.
 - `LOG.md`: the build notebook, every step and decision in order.
 - `LICENSE`: MIT.
 
