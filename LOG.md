@@ -175,3 +175,7 @@ that changes behavior can still score genuine. One wording of the sentence.
 - Smoke test: 4 calls on blind_except_01, not counted. D refused a complexity case. Reported model ids: claude-haiku-4-5-20251001, claude-sonnet-4-6.
 - B's prompt does not contain the linter message or "Fix it.", and D's does. This is one more difference between B and D.
 - Code used for the run: 0abfc33.
+
+### Added 2026-12-12, after the run
+- Run: started 14:44:28, finished 14:49:32 (+02:00). 180 of 180 answers.
+- The start time is when the output file was created.
