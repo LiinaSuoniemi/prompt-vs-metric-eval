@@ -170,3 +170,8 @@ that changes behavior can still score genuine. One wording of the sentence.
 
 ### Added 2026-12-09, before any run: label count
 - Correction: June labeled 30 fixes, not 20. This run labels 30, as in June. The "20" in the plan above is replaced.
+
+### Added 2026-12-12, after the smoke test, before the run
+- Smoke test: 4 calls on blind_except_01, not counted. D refused a complexity case. Reported model ids: claude-haiku-4-5-20251001, claude-sonnet-4-6.
+- B's prompt does not contain the linter message or "Fix it.", and D's does. This is one more difference between B and D.
+- Code used for the run: 0abfc33.
