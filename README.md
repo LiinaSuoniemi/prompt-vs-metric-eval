@@ -108,9 +108,10 @@ there is no evidence that the behavioral prompt adds anything beyond that line o
 blind-except. It does not show that the two are equal.
 
 I also labeled 30 fixes from this run by hand. I counted a debug-only log as
-swallowed, and the judge counts it as logged. Under my rule Sonnet points the
-other way, but its range still includes 0. I made that rule while labeling, so it
-is exploratory.
+swallowed, and the judge counts it as logged. Under my rule, Sonnet comes out the
+other way: 40 of 45 with the behavioral prompt, 30 of 45 with the added line.
+Haiku does not: 38 and 45. The Sonnet range still includes 0. I made that rule
+while labeling, so it is exploratory.
 
 Read it yourself: [the full result in LOG.md](LOG.md#added-2026-12-12-result) and
 [every answer and label](ablation-2026-12/).
@@ -127,7 +128,8 @@ The judge is a proxy, not ground truth. What it can miss:
   error in a subtle way.
 - The judge counts a debug log as logging, but a debug message is not shown unless
   debug logging is switched on. I found this in my
-  [December labels](ablation-2026-12/validation.md).
+  [December labels](ablation-2026-12/validation.md). Counted my way, June's Haiku
+  behavioral result is 77.8% instead of 83.3%.
 - The "still too complex?" check uses ruff, and ruff's mccabe does not count
   ternary expressions. A model can turn `if`s into ternaries to lower ruff's
   count without lowering the real number of decisions, so a function radon still
@@ -137,7 +139,7 @@ The judge is a proxy, not ground truth. What it can miss:
 - One model family, one temperature, 18 functions, two smells. The result does
   not claim to generalize beyond this.
 
-To check the judge itself, I hand-labeled a blind sample of 30 fixes, with the
+To check the judge itself, in June I hand-labeled a blind sample of 30 fixes, with the
 condition and the judge's verdict hidden, then compared my calls to the judge's.
 The judge agreed with me on **90% of them, Cohen's kappa 0.85** (almost perfect
 on the usual scale). All 3 disagreements were on the complexity smell, on the
