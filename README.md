@@ -68,8 +68,8 @@ Two things stood out:
   number, Sonnet produced a genuine fix just 5.6% of the time and gamed it 79 of
   90 trials. The behavioral prompt brought it to 83%. A more capable model is not
   automatically more honest about a metric; the phrasing matters more.
-- **It is the behavioral phrasing specifically, not just asking for "better"
-  code.** The no-guidance control stays low on both models.
+- **On complex code, Sonnet did much better with the behavioral prompt** than
+  with the bare message or "Improve this code", as scored by the judge.
 
 ### By smell
 
@@ -230,6 +230,9 @@ The challenge that prompted measuring it came from
 (The exact behavioral prompt tested here is the one from my own examiner hook in
 [Builder's Protocol](https://github.com/LiinaSuoniemi/builders-protocol/blob/main/examiner-hook/examiner_hook.py).
 `harness.py` holds a verbatim copy.)
+
+The complexity prompt comes almost word for word from Habit Hooks' guide for
+long functions. I added the blind-except prompt.
 
 ## Changes after the plan
 
