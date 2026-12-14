@@ -322,7 +322,7 @@ word from Habit Hooks' guide for long functions. I added the blind-except prompt
 | 26 June, before any data | The judge uses ruff, not radon, for "still too complex", and counts decision points, not total complexity | To match the metric the model was given, and so that splitting a function cannot lower the score |
 | 26 June | Sonnet was run too, 540 calls instead of 270 | The plan named a second model as optional |
 | 30 September | The by-smell breakdown was published | It was in the plan but had not been shown |
-| 8 to 12 December | Condition D and the December run, with 30 new hand labels | A reader pointed out that the blind-except prompt names what the judge checks |
+| 8 to 12 December | Condition D and the December run, with 30 new hand labels | Henrique Moreira pointed out that the blind-except prompt names what the judge checks |
 | 12 December, while labeling | The debug rule | Exploratory, not part of the plan |
 | 13 December | Ranges counted by whole functions for June | Exploratory, the June ranges were too narrow |
 
