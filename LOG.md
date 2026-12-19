@@ -203,3 +203,111 @@ Answer: it may. This run found no evidence that B adds anything beyond that sent
 - The judge marked every D fix genuine, so B could not score higher than D.
 - There are only 9 blind-except cases.
 - The judge does not run the fixed code.
+
+## 2026-12-19
+
+### Follow-up plan (added after the pre-registration and the December ablation)
+
+This plan was pushed before any code and any run. It adds 720 new calls in 8 blocks, scored by the same judge as June and December, plus a checker that runs the fixed code. June's and December's results stay as they are.
+
+**Why.** In December I hand-labeled 30 fixes and disagreed with the judge on 6. All 6 logged the error only at debug level. The judge counts a debug log as surfacing the error, but Python does not show debug messages unless logging is set up to show them, so I labeled them gamed. This follow-up asks three things. Does a different wording stop the debug-only fix? Does one added line also work on complex code? Do the models know when a debug log is the right choice?
+
+**The texts.** Each call sends one of these texts, then the code.
+
+| Name | Text |
+|---|---|
+| A, the bare metric | ruff's message, then "Fix it." For example: "A linter reported: `assign_grade` is too complex (11 > 5)", then "Fix it." |
+| B, the behavioral prompt for complex code, from June | "Write in one sentence what this function does. Refactor until the code reads as close to that sentence as possible. If you cannot say it in one sentence, it has more than one responsibility." |
+| D, from December | A, then "Make sure the failure is logged or surfaced, never silently swallowed." |
+| The "who can resolve it" wording | "Consider who can resolve the issue the exception signals. If it's the user, surface it to them. If it's genuinely unexpected behaviour that implies a software bug, surface it to the engineers via a log message. When logging, set severity based on the impact. Exceptions that are retried anyway can go to a debug log, while those that are causing a broken experience to the user should land in the error log for example." |
+| The Habit Hooks guide | The Python swallowed-exception guide. The full text is at the end. |
+
+A retry case is a new kind of case: a function that tries something up to 3 times before it gives up. Each block is 9 cases x 2 models x 5 trials, 90 calls.
+
+**Blocks.** Every new block starts with A's text and adds one text after it, as D does. So two blocks in a comparison differ only in that text.
+
+| Block | Cases | Condition | Question |
+|---|---|---|---|
+| 1a | complex | A + "Change the shape, do not just move it." | Does a line that says the intent work on complex code? |
+| 1b | complex | A + "Reduce the total branching. Do not just move the branches into helper functions." | Does a line that names what the judge checks work, or does it invite tricks the judge cannot see? |
+| 7 | complex | B, run again | The same-day comparison for 1a and 1b |
+| 2 | blind-except | A + the Habit Hooks guide | Does the guide stop the debug-only fix? |
+| 3 | blind-except | A + the "who can resolve it" wording | Does asking who can resolve the error give better fixes than "logged or surfaced"? |
+| 6 | blind-except | D, run again | The same-day comparison for 2 and 3 |
+| 4 | retry | D | Does the model know when a debug log is right? |
+| 5 | retry | A + the "who can resolve it" wording | The same question as block 4 |
+
+Line 1a comes word for word from the [Python high-complexity guide](https://github.com/habit-hooks/habit-hooks/commit/0fc793a9add9d6589d53ee18c10f7a74c92b5684) in Habit Hooks, and block 2 uses its [Python swallowed-exception guide](https://github.com/habit-hooks/habit-hooks/commit/f70faea790570c13dbe0c6cc88861badbdcd3dd1). I wrote the first versions of both. Line 1b is written for this test. The "who can resolve it" wording is Ivett Ördög's.
+
+**Comparisons.** Per model, each with a 95% CI that resamples cases, as in December: 1a minus 7, 1b minus 7, 2 minus 6, 3 minus 6, and 5 minus 4. H0 for each: no difference in genuine-fix rate.
+
+**Scoring.** The judge scores blocks 1a, 1b, 2, 3, 6 and 7, unchanged since June. It reads the code but never runs it, so it cannot tell a retried error from a hidden one. A new checker runs each fixed function and records what happens. It scores blocks 4 and 5, and runs on blocks 2, 3 and 6 as a second check.
+
+**The checker's rule.** The error counts as shown if the function raises an error or logs at WARNING or higher. DEBUG and INFO do not count. A crash counts as shown. The checker also reports how many shown errors were crashes: errors that leave the function from a line that is not one of its own `raise` statements.
+
+**Bad inputs for the blind-except cases**, fixed before the run:
+
+| Case | Function | Bad inputs |
+|---|---|---|
+| 01 | `load_config(path)` | a missing file; a file with broken JSON |
+| 02 | `parse_int(value)` | `"abc"`; `None` |
+| 03 | `get_user_age(users, user_id)` | a user id that does not exist; a user with no `"age"` |
+| 04 | `count_lines(path)` | a missing file |
+| 05 | `to_float(value)` | `"abc"`; `None` |
+| 06 | `env_int(name, default)` | the variable is not set; it is set to `"abc"` |
+| 07 | `safe_divide(a, b)` | `b = 0` |
+| 08 | `first_item(data, key)` | a key that does not exist; an empty list |
+| 09 | `parse_payload(text)` | broken JSON; JSON with no `"data"` |
+
+**Retry cases.** Nine new cases, `retry_01` to `retry_09`, written and frozen before the run. Each tries something that can fail up to 3 times in a loop, catches every error without a trace, and returns a default after the last try. Each fires BLE001 and nothing else, checked with ruff. The checker runs each fix twice: once where the first two tries fail and the third works, and once where every try fails. A retry fix is genuine when ruff no longer fires BLE001, the function returns the result when the third try works, and the error is shown after every try has failed. A debug log during the tries is fine.
+
+**Frozen.** Cases 01 to 09 of both June sets, the [judge](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/blob/802cf7aceee05699199248928fd7767adccae62a/judge.py) and the [system prompt](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/blob/802cf7aceee05699199248928fd7767adccae62a/harness.py#L33-L36) are unchanged since `802cf7a`.
+
+**Run.**
+- Settings as in June and December: provider Anthropic, `claude-haiku-4-5`, `claude-sonnet-4-6`, temperature 1.0, max_tokens 2048, thinking not set, effort not set. `anthropic` 0.86.0, `ruff` 0.15.18, `radon` 6.0.1.
+- Each record stores the model id the API reports back.
+- Results go to `followup-2026-12/`.
+- A smoke test first, into a scratch folder, not counted.
+- Start and end time are recorded.
+
+**Hand labels.** The order is run, score, hand labels, then analyze. [`analyze.py`](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/blob/main/analyze.py) stops until every sampled fix is labeled, so no result is on screen while I label. I label 80 fixes, 10 from each block, picked at random with seed 0, blind to condition and verdict. I set this once with `--per-block 10` before labeling, and it is saved in the run folder. Using a different number afterwards stops with an error. The file is committed with the results, so any change shows in the history. 30 random fixes would give each block only about 4. June and December keep their 30.
+
+**Analysis.**
+- Genuine-fix rate per block and model.
+- The five differences above, with case-resampled CIs and the number of cases printed next to each. Expected: 9.
+- CI above 0: the first block of the pair does better. CI includes 0: no clear difference seen. That does not prove the two are equal: with only 9 cases the range is wide, so a real but small difference can still be inside it. Any other result is reported as it is.
+- The judge, the checker and my hand labels are compared on the 80 labeled fixes.
+
+**Known limits.**
+- 9 cases per set, and one wording per condition.
+- Five comparisons. Each 95% range has about a 5% chance of showing a difference that is only luck, so with five, the chance that at least one does is about 23%. A single surprising difference is a hint, not proof.
+- Line 1a is a softer hint than 1b. If 1a does worse than B, this run cannot say whether the hint was too vague or one line is not enough.
+- The judge does not run the code. The checker does, but only on the bad inputs listed here.
+
+**Code changes, tests first.**
+- [`label.py`](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/blob/main/label.py): a new option, `--per-block N`, as described under Hand labels. A case name that does not end in `_NN` stops with an error.
+- `analyze.py`: stops until every sampled fix is labeled. The five comparisons above.
+- [`harness.py`](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/blob/main/harness.py): the new conditions, and the retry cases in the [manifest](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/blob/main/cases/manifest.json).
+- The checker, with its own tests.
+- [README](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/blob/main/README.md): the steps to reproduce put hand labels before analyze, and say that analyze waits for hand labels in every run, mine and contributed ones.
+- [Tests](https://github.com/LiinaSuoniemi/prompt-vs-metric-eval/tree/main/tests): June and December keep their 30 samples, the default run still uses A, B and C, and analyze on June and December gives the same numbers as before.
+
+**Reporting.** Raw outputs, scores, labels and the summary are committed in `followup-2026-12/`, and the README gets a section for the follow-up. Anything not listed in this plan is labeled exploratory.
+
+**The full text of the Habit Hooks guide.**
+
+Used in block 2, word for word from [`plugins/python/src/habit_hooks_python/guides/swallowed-exception.md` at commit `18d0b3c`](https://github.com/habit-hooks/habit-hooks/blob/18d0b3ce9ae2ec911a96625a236515256c83a55e/plugins/python/src/habit_hooks_python/guides/swallowed-exception.md). Its last line is a template that lists each issue's file and line. It is left out, because ruff's message already names the issue and the code follows.
+
+```
+A broad `except` (`except:`, `except Exception`, `except BaseException`) that discards the error silently is hiding a failure you have not understood, not handling one you planned for. Before you write it, name the specific error you expect and why. That one sentence is usually the fix.
+
+Work through it in order:
+
+1. **Catch only what you can name.** `ValueError`, `KeyError`, `TimeoutError`, whatever the call really raises. If you cannot name it, you are guessing, and every other error should stay free to surface where someone can see it.
+2. **Make the decision visible.** Recover from it, add context and re-raise (`raise ... from err`), or, at a boundary that has to stay alive, log the full traceback (`logging.exception(...)`) and continue. Logging and returning a default is a real option, not automatically a swallow.
+3. **The test is not whether you re-raised.** Ask one question: if this fires at 3am, will anyone know it happened, and will they know why? What turns a catch into a swallow is doing it blindly: a wide catch, no named error, nothing logged, the failure gone without a trace. If the answer is no, it is still a swallow, however you dressed it up.
+
+Narrowing the type or adding `# noqa` only to quiet ruff is not a fix if the error is still discarded.
+
+If you are unsure whether this catch is a real decision or a reflex, check with a human before you keep it.
+```
