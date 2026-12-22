@@ -13,6 +13,8 @@ import random
 from collections import defaultdict
 from pathlib import Path
 
+from token_cost import TokenCostAnalyzer, TokenCostFormatter
+
 ROOT = Path(__file__).resolve().parent
 SCORED = ROOT / "results" / "scored.jsonl"
 SUMMARY = ROOT / "results" / "summary.md"
@@ -86,6 +88,16 @@ def rate_line(model, cond, verdicts, model_w=8):
             f"{rate:8.1%}  [{lo:5.1%}, {hi:5.1%}]")
 
 
+def _append_token_section(lines: list[str], records: list[dict]) -> None:
+    if not any("input_tokens" in r or "output_tokens" in r for r in records):
+        return
+    report = TokenCostAnalyzer().analyze(records)
+    token_lines = TokenCostFormatter().format_lines(report)
+    if token_lines:
+        lines.append("")
+        lines.extend(token_lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--output-dir", default="results")
@@ -127,6 +139,8 @@ def main():
         for model in sorted({m for m, _ in groups}):
             diff, lo, hi, k = difference_ci(records, model, "B_behavioral", "D_bare_plus_line")
             lines.append(f"  {model}: {diff:+.1%}  [{lo:+.1%}, {hi:+.1%}]  ({k} cases)")
+
+    _append_token_section(lines, records)
 
     for line in lines:
         print(line)
