@@ -21,6 +21,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.ticker import FuncFormatter, NullFormatter  # noqa: E402
 
 from analyze import load_scored_records, resolve_output_dir  # noqa: E402
 from token_cost import TokenCostAnalyzer, TokenCostReport  # noqa: E402
@@ -67,6 +68,17 @@ def _fmt_iso_label(level: int) -> str:
     return f"{level} per fix"
 
 
+def _fmt_token_tick(value: float, _pos=None) -> str:
+    if value <= 0:
+        return ""
+    if value >= 1000:
+        k = value / 1000.0
+        if abs(k - round(k)) < 1e-6:
+            return f"{int(round(k))}k"
+        return f"{k:g}k"
+    return f"{int(round(value))}"
+
+
 class MatplotlibTokenChartRenderer:
     """Renders a static log-scale PNG scatter plot with iso-cost curves."""
 
@@ -78,6 +90,9 @@ class MatplotlibTokenChartRenderer:
         ax.set_xscale("log")
         ax.set_xlim(x_min, x_max)
         ax.set_ylim(0, 100)
+        ax.xaxis.set_major_formatter(FuncFormatter(_fmt_token_tick))
+        minor_fmt = FuncFormatter(_fmt_token_tick) if x_max / x_min < 10 else NullFormatter()
+        ax.xaxis.set_minor_formatter(minor_fmt)
 
         self._draw_iso_curves(ax, x_min, x_max)
         self._draw_points(ax, report)
