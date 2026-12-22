@@ -276,6 +276,19 @@ python chart.py --output-dir others-run --compare results
 `chart.py` scales figure dimensions and moves the legend outside the axes when
 comparing more than 6 models.
 
+`analyze.py` also appends a token-cost section (`input + cache_read + output`;
+`output` already includes thoughts) to `summary.md` when token counts are present.
+To plot genuine-fix rate against tokens per run (log scale, dashed iso-cost
+curves, and a 3-column model legend below the chart), run `token_chart.py`:
+
+```sh
+python token_chart.py --output-dir others-run --compare results
+```
+
+This writes `<output-dir>/token_chart.png` and an interactive
+`<output-dir>/token_report.html` (use `--format png` or `--format html` to
+generate only one).
+
 ## Add a model (contributions welcome)
 
 **An open question, and the reason to add a model.** With only two models here, one
