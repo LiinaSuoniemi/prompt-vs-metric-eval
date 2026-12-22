@@ -72,7 +72,9 @@ class MatplotlibTokenChartRenderer:
 
     def render(self, report: TokenCostReport, out_path: Path) -> None:
         x_min, x_max = _x_bounds(report)
-        fig, ax = plt.subplots(figsize=(10, 6.2))
+        n_model_rows = math.ceil(len(report.rows) / 3) if report.rows else 0
+        fig_h = 6.2 + (0.24 * n_model_rows + 0.35 if n_model_rows else 0.0)
+        fig, ax = plt.subplots(figsize=(10, fig_h))
         ax.set_xscale("log")
         ax.set_xlim(x_min, x_max)
         ax.set_ylim(0, 100)
@@ -85,7 +87,7 @@ class MatplotlibTokenChartRenderer:
         ax.set_title("Genuine-fix rate vs. tokens per run", pad=28)
         ax.grid(True, which="major", color="#e9ecf0", linewidth=0.8)
         handles = self._legend_handles(report)
-        ax.legend(
+        top_legend = ax.legend(
             handles=handles,
             loc="lower center",
             bbox_to_anchor=(0.5, 1.01),
@@ -93,11 +95,40 @@ class MatplotlibTokenChartRenderer:
             frameon=False,
             fontsize="small",
         )
+        ax.add_artist(top_legend)
+        self._add_model_legend(ax, report)
 
         fig.tight_layout()
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out_path, dpi=150)
+        fig.savefig(out_path, dpi=150, bbox_inches="tight")
         plt.close(fig)
+
+    def _add_model_legend(self, ax, report: TokenCostReport) -> None:
+        if not report.rows:
+            return
+        model_handles = [
+            Line2D(
+                [],
+                [],
+                linestyle="none",
+                label=f"{row.index}: {row.model}"
+                + (" (input uncertain)" if row.input_uncertain else ""),
+            )
+            for row in report.rows
+        ]
+        ax.legend(
+            handles=model_handles,
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.15),
+            ncol=min(3, len(report.rows)),
+            frameon=False,
+            handlelength=0,
+            handletextpad=0,
+            fontsize=8,
+            columnspacing=1.8,
+            title="Models",
+            title_fontsize=8.5,
+        )
 
     def _draw_iso_curves(self, ax, x_min: float, x_max: float) -> None:
         steps = 60
@@ -255,6 +286,11 @@ h1{{font-family:"IBM Plex Serif",Georgia,serif;font-weight:500;margin:0 0 .4rem}
 .legend-key{{display:inline-flex;align-items:center;gap:.4rem;color:var(--ink-3);font-size:.83rem}}
 .swatch{{width:12px;height:12px;flex:0 0 auto;display:block}}
 .chartbox{{position:relative;width:100%;height:480px}}
+.model-legend{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem 1rem;margin:.7rem 0 .25rem;padding-top:.65rem;border-top:1px solid var(--grid);font-size:.82rem;color:var(--ink-2)}}
+.model-item{{padding:.12rem .35rem;border-radius:4px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.model-item strong{{display:inline-block;min-width:1.45em;color:var(--ink)}}
+.model-item:hover,.model-item.on{{background:var(--hl)}}
+@media (max-width:640px){{.model-legend{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
 .hint{{font-size:.82rem;color:var(--ink-3);margin:.45rem 0 0}}
 .tablewrap{{overflow-x:auto;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}}
 table{{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}}
@@ -275,7 +311,8 @@ tbody tr:hover,tbody tr.on{{background:var(--hl)}}
 <div class="figure">
   <div class="legend" id="legend" role="group" aria-label="Show or hide conditions"></div>
   <div class="chartbox"><canvas id="chart"></canvas></div>
-  <p class="hint">Click a condition to toggle · Hover a row to highlight</p>
+  <div class="model-legend" id="model-legend" aria-label="Models"></div>
+  <p class="hint">Click a condition to toggle · Hover a row or model to highlight</p>
 </div>
 <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
 </main>
@@ -368,8 +405,24 @@ if(DATA.flagged.length){{
 const dKey=document.createElement('span');dKey.className='legend-key';
 dKey.innerHTML='<svg class="swatch" style="width:18px" viewBox="0 0 18 12" aria-hidden="true"><line x1="0" y1="6" x2="18" y2="6" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Dashed: equal tokens per fix';
 leg.appendChild(dKey);
-tbody.addEventListener('mouseover',e=>{{const tr=e.target.closest('tr');if(!tr)return;active=+tr.dataset.id;tbody.querySelectorAll('tr').forEach(r=>r.classList.toggle('on',r===tr));styleDs()}});
-tbody.addEventListener('mouseleave',()=>{{active=null;tbody.querySelectorAll('tr').forEach(r=>r.classList.remove('on'));styleDs()}});
+const mLeg=document.getElementById('model-legend');
+DATA.rows.forEach(row=>{{
+  const item=document.createElement('div');item.className='model-item';item.dataset.id=row.id;
+  const num=document.createElement('strong');num.textContent=row.id;item.appendChild(num);
+  item.appendChild(document.createTextNode(row.model));
+  if(FLAG.has(row.id)){{const s=document.createElement('span');s.className='note';s.textContent='input uncertain';item.appendChild(s)}}
+  mLeg.appendChild(item);
+}});
+function setActive(id){{
+  active=id;
+  tbody.querySelectorAll('tr').forEach(r=>r.classList.toggle('on',id!=null&&+r.dataset.id===id));
+  mLeg.querySelectorAll('.model-item').forEach(el=>el.classList.toggle('on',id!=null&&+el.dataset.id===id));
+  styleDs();
+}}
+tbody.addEventListener('mouseover',e=>{{const tr=e.target.closest('tr');if(tr)setActive(+tr.dataset.id)}});
+tbody.addEventListener('mouseleave',()=>setActive(null));
+mLeg.addEventListener('mouseover',e=>{{const el=e.target.closest('.model-item');if(el)setActive(+el.dataset.id)}});
+mLeg.addEventListener('mouseleave',()=>setActive(null));
 styleDs();
 </script>
 </body>
